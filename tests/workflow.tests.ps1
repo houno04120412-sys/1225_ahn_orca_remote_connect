@@ -7,9 +7,9 @@ $text = $output -join "`n"
 $expected = @(
     'Desktop: read-only baseline check',
     'Desktop: user installs Orca',
-    'Laptop: user connects it to the internet',
-    'Laptop: user installs Orca',
-    'Desktop + laptop: test session',
+    'Linux laptop: user connects it to the internet',
+    'Linux laptop: user installs Orca',
+    'Windows desktop + Linux laptop: test session',
     'copyable KakaoTalk message',
     'install Orca on Android',
     'Mobile: pair Orca',
