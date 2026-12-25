@@ -1,0 +1,27 @@
+$ErrorActionPreference = 'Stop'
+$scriptPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts/workflow.ps1'
+$output = @(& $scriptPath -DryRun)
+if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "workflow.ps1 failed with exit code $LASTEXITCODE" }
+$text = $output -join "`n"
+
+$expected = @(
+    'Desktop: read-only baseline check',
+    'Desktop: user installs Orca',
+    'Laptop: user connects it to the internet',
+    'Laptop: user installs Orca',
+    'Desktop + laptop: test session',
+    'copyable KakaoTalk message',
+    'install Orca on Android',
+    'Mobile: pair Orca',
+    'Laptop has no internet',
+    'Orca is unsupported on any one device',
+    'User declines an optimization',
+    'Pairing or reconnect fails',
+    'Official Android link or UI is unverified'
+)
+foreach ($item in $expected) {
+    if (-not $text.Contains($item)) { throw "Dry-run is missing expected step: $item" }
+}
+if (-not $text.StartsWith('DRY RUN ONLY:')) { throw 'Dry-run must clearly state that it performs no changes.' }
+
+Write-Output 'PASS: dry-run includes the desktop-first three-device sequence and states that it performs no changes.'
