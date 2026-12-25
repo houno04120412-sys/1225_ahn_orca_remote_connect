@@ -17,7 +17,8 @@ $expected = @(
     'Orca is unsupported on any one device',
     'User declines an optimization',
     'Pairing or reconnect fails',
-    'Official Android link or UI is unverified'
+    'Official Android link or UI is unverified',
+    'No remote laptop/mobile is registered'
 )
 foreach ($item in $expected) {
     if (-not $text.Contains($item)) { throw "Dry-run is missing expected step: $item" }

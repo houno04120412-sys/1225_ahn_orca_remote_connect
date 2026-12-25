@@ -41,3 +41,4 @@ Write-Output '- Orca is unsupported on any one device: stop before installing th
 Write-Output '- User declines an optimization: skip that change; continue only if the remaining system meets the next-stage requirements.'
 Write-Output '- Pairing or reconnect fails: stop the test, capture a redacted error, verify host/network/policy read-only, and do not open public ports.'
 Write-Output '- Official Android link or UI is unverified: do not send a guessed link; hold mobile setup until verified.'
+Write-Output '- No remote laptop/mobile is registered: mark only the local checks as tested; do not claim end-to-end validation.'

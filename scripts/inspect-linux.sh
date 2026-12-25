@@ -21,7 +21,7 @@ to_gib() {
   awk -v kib="$1" 'BEGIN {printf "%.1f", kib / 1048576}'
 }
 
-printf '%s\n' 'Read-only Linux laptop preflight'
+printf '%s\n' 'Read-only Linux system preflight'
 printf 'Distribution: %s\n' "${PRETTY_NAME:-unknown}"
 printf 'Kernel: %s\n' "$(uname -r)"
 printf 'Architecture: %s\n' "$(uname -m)"
