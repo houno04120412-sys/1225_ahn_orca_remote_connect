@@ -1,0 +1,49 @@
+# 문제 해결 표 (연결·재부팅·Orca)
+
+다른 세션에서 겪은 실패와 조치를 일반화한 표입니다. 먼저 **읽기 전용 점검**으로 원인을 좁히고,
+시스템 변경은 영향·원복을 확인한 뒤 **개별 승인** 후에만 합니다. 방화벽·라우터 공개는 하지 않습니다.
+
+## 빠른 판단: 1군 Tailscale → 2군 Relay
+
+1. `check-network.ps1`(Windows) / `check-network-linux.sh`(Linux·WSL)로 현재 상태를 봅니다.
+2. `tailscale status`에서 대상 기기가 `active; direct`면 1군 정상, `active; relay "..."`(DERP)면
+   Tailscale 경유지만 우회 중, `idle/offline`이면 기기 상태부터 확인합니다.
+3. `tailscale serve status`와 현재 Orca 런타임 포트가 맞는지 확인합니다.
+4. 1군이 안 되면 2군(Orca Relay/페어링)으로 접속합니다. 모바일은 데스크톱 호스트 페어링을 확인합니다.
+5. 둘 다 안 되면 원인을 기록하고 중단합니다. 공용 포트 개방으로 우회하지 않습니다.
+
+## 증상별 표
+
+| 증상 | 원인/배경 | 읽기 전용 확인 | 승인 후 조치 / 원복 |
+|---|---|---|---|
+| 재부팅 뒤 노트북이 데스크톱에 영구히 안 붙음 | orcad가 포트를 옮겼는데(예: 6801→6802) `tailscale serve` 목표·노트북 주소가 옛 포트에 고정 | `tailscale serve status`, `check-network.ps1`, 현재 Orca 리스너/포트 | serve 목표를 현재 포트로 재지정(예: `--tcp 6801 tcp://127.0.0.1:<현재포트>`), 이전 목표 기록 후 원복. 자동 추적 타이머가 있으면 그 상태도 확인 |
+| 부팅 뒤 WSL/Orca가 안 뜸(간헐적) | 부팅 직후 Orca가 WSL 호스트를 한 번도 안 띄우고 재시도 안 함, WSL interop 사망 | `wsl -l -v`, Orca 실행 여부, WSL 안 `tasklist` 왕복, orcad 포트·로그(현장 확인) | WSL keeper·Orca WSL 부팅 와치독(현장 확인). 자동 복구가 없으면 Orca 설정에서 WSL 호스트 연결을 수동 확인 |
+| `03:02` 등 Windows 종료 뒤 연결 끊김 | 종료로 WSL·Tailscale·Orca가 함께 죽음 | Windows 이벤트(종료 1074/6006/6005), `tailscale status`, `check-network.ps1` | 재부팅 뒤 점검부터 다시 실행. 종료 원인을 기록하고, 같은 끊김이 반복되면 포트·serve·자동 재연결 상태를 확인 |
+| 재부팅 후 창이 최상위(topmost)로 떠서 방해 | 부팅 배치 설정에 `topmost: true` | 부팅 배치 설정 파일에서 topmost 값 확인(읽기만) | 설정에서 topmost 제거(승인 후). 원복: 이전 배치 설정으로 복원 |
+| WSL Orca가 `unauthorized`로 끊김 | 데스크톱 readiness/관리용 페어링 코드를 노트북이 재사용 | Orca 연결 상태·기기 목록·로그에서 `unauthorized` 확인 | 새 전용 페어링 오퍼로 다시 연결. 노트북·휴대폰은 관리 코드를 재사용하지 않음 |
+| 모바일이 WSL 호스트에 직접 붙어 계정·사용량이 `계정 로드 중…`에서 멈춤 | WSL 관리형 orcad가 `accounts.list`/`subscribe`를 `accounts_managed_by_desktop`으로 거부 | 모바일 페어링 대상이 WSL인지 데스크톱 Orca인지 확인, `orca account list --json`(현장 확인) | 모바일을 Windows 데스크톱 Orca 호스트에 다시 페어링. 현장에 사용량 브리지가 있으면 상태만 확인(자동 적용은 범위 밖) |
+| 모바일로 같은 보고가 2번 옴 | 노트북이 데스크톱 WSL에 직접 연결돼 알림이 한 번 더 전달, 같은 휴대폰이 데스크톱에도 직접 페어링 | 노트북의 데스크톱 WSL 직접 환경, `orca pair devices` 목록 | 호스트마다 최신 휴대폰 페어링 1개만 유지. 데스크톱 앱 기기(`Runtime …`)가 아닌지 확인 후 `orca pair revoke <id>`. `… via <기기>` 위임 행은 지우지 않음 |
+| 업무 중에도 휴대폰 알림이 옴 | 알림 필터가 항상 알림으로 바뀜 | 휴대폰 푸시 등록 필터 확인 | 사용자 확정 설정 `onlyWhenDesktopAway: true` 유지. 변경은 사용자 확인 후 |
+| 노트북 잠금화면·절전에서 연결 끊김, 화면 어두움 | 덮개 닫기·유휴 절전·디밍 정책 | 전원/덮개/디밍 설정 읽기 | AC 전원 시 덮개 닫기 무시 등은 승인 후. 원복: 이전 전원 설정 기록 복원 |
+| 모바일 Relay가 꺼짐(`Signed out`) | Linux Orca 실행기의 키링 백엔드가 실행마다 달라 저장 세션을 못 풂 | `orca auth status`, 실행기 스크립트의 `--password-store` | 실행기를 `--password-store=kwallet6` 등으로 고정, `orca auth login`으로 재로그인 후 `orca pair --mobile --relay` 재확인 |
+| WSL DNS가 Windows와 다름 | WSL은 자체 `resolv.conf`(프록시 `10.255.255.254`)를 쓰고 Windows Tailnet 경로 상속 | `wsl.exe -e cat /etc/resolv.conf`, `ip route`의 `100.x`, `check-network.ps1` | Windows Tailscale DNS/MagicDNS 확인. `/etc/resolv.conf` 직접 수정은 승인 후 |
+| Tailscale 피어가 `relay "..."`(DERP)로 표시 | NAT/방화벽으로 직접 연결 실패 | `tailscale status`, `tailscale ping <기기>` | direct가 되도록 네트워크 환경 확인. 불안정하면 2군 Relay 사용. 포트 개방 금지 |
+| Orca 포트가 환경마다 다름(6800/6801/6802/6768 등) | 호스트·버전·재시작 때 포트 이동 | `check-network.ps1 -ProbeHost <host> -OrcaPort <port>`, `tailscale serve status` | 포트를 고정 가정하지 말고 파라미터로 확인. serve 목표·페어링 주소를 현재 포트에 맞춤 |
+| MagicDNS 이름이 안 풀림 | Tailscale DNS 꺼짐, 리졸버/Override/MagicDNS 누락, NRPT·메트릭 문제 | `check-network.ps1`의 `[WARN]/[FAIL]` | `docs/TAILSCALE_DNS.md` 절차대로 승인 후 수정 |
+
+## 현장 확인 표시가 필요한 항목
+
+아래는 이 저장소 점검 스크립트가 자동으로 판정하지 않고, 기기에서 직접 확인해야 합니다.
+
+- Windows 데스크톱 ↔ Linux 노트북 Orca 실제 연결 UI/경로(버전별 Remote Orca Server/SSH target)
+- Android에서 데스크톱 호스트로 페어링하는 실제 UI 절차
+- WSL keeper·Orca WSL 부팅 와치독·serve 자동 추적 타이머의 설치·동작 상태
+- 모바일 사용량 브리지 적용 여부(현장 도구에 따라 다름)
+- 실제 저사양 노트북에서의 실행 시간·자원 사용량
+
+## 중단 조건
+
+- 사용자 파일·문서·앱을 읽거나 바꿔야만 진행 가능한 경우
+- 공식 Orca/Tailscale 지원·배포처를 확인하지 못한 경우
+- 인터넷 전체에 원격 포트를 공개해야 하는 경우
+- 승인되지 않은 관리자 권한·시스템 변경이 필요한 경우

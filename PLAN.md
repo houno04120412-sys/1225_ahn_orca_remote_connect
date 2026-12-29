@@ -1,5 +1,8 @@
 # Windows 데스크톱·저사양 Linux 노트북 원격 작업 워크플로우 계획
 
+> 2026-12-29 업그레이드(1군 Tailscale + 2군 Relay, Tailscale DNS, 새 기기 적용)는
+> [UPGRADE_PLAN.md](UPGRADE_PLAN.md)에 계획과 구현 내역을 정리했어요. 이 문서는 기본 목표·안전 기준을 유지합니다.
+
 ## 목표와 범위
 
 Orca를 데스크톱·오래된 저사양 Windows 노트북·Android 모바일 세 기기 모두에 설치하고 연결한다. 데스크톱에서 코딩 에이전트와 무거운 앱을 실행하고, 노트북과 모바일은 이를 원격 제어하고 상태를 확인한다. 빌드·AI 작업·대용량 파일 처리는 데스크톱에서 수행한다.
@@ -18,14 +21,23 @@ Orca를 데스크톱·오래된 저사양 Windows 노트북·Android 모바일 �
 ## 권장 구조
 
 ```text
-Linux 노트북 Orca ─┐
-                   ├─ Orca 원격 작업/호스트 ─→ Windows 데스크톱의 Orca·에이전트·프로젝트
-Android Orca 앱 ───┘                              │
-                                                 └─ 코드·빌드·대용량 작업
-보조 경로: Linux 노트북 Orca SSH target ──────────┘
+1군 (주 경로): Tailscale Tailnet 직접 연결 (MagicDNS / 100.x)
+  Linux 노트북 Orca ── tailnet ──┐
+  Android Orca 앱 ──── tailnet ──┤→ Windows 데스크톱 Orca (작업·계정 호스트)
+                                  │    └─ WSL Orca 런타임 (코드·빌드·AI 실행 백엔드)
+                                  │       (Windows tailscale serve: 6800/6801 → 127.0.0.1:<현재 포트>)
+2군 (예비): Orca Relay / 페어링 (나가는 443, 호스트 Orca 계정 로그인 필요)
+  모바일·노트북 ── Orca Relay ───┘
 ```
 
-Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android 동반 앱을 제공한다. Windows 데스크톱을 작업 호스트로 두고, Linux 노트북은 Orca 앱에서 원격 호스트/SSH target으로 연결하며, 모바일은 데스크톱 호스트에 페어링하는 구성이 우선이다. 다만 실제 앱 버전에서 Windows→Linux 원격 작업과 세 기기 동시 사용이 어떻게 표시되는지 현장에서 확인한다. SSH target은 Orca의 연결 방식으로 검토하며, 별도 SSH 경로를 임의로 설치하거나 공개하지 않는다. 공식 근거: [Orca 다운로드](https://orca.dev/download), [실행 방식](https://orca.dev/docs/ways-to-run), [모바일 페어링](https://orca.dev/docs/mobile).
+Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android 동반 앱을 제공한다. Windows 데스크톱을 작업·계정 호스트로 두고, Linux 노트북은 Orca 앱에서 원격 호스트/SSH target으로 연결하며, 모바일은 데스크톱 호스트에 페어링하는 구성이 우선이다. 1순위는 Tailscale 직접 연결이고, 안 되면 Orca Relay/페어링을 예비로 쓴다. 모바일을 WSL 호스트에 직접 붙이면 계정·사용량 표시가 실패할 수 있으므로 데스크톱 호스트에 페어링한다. 다만 실제 앱 버전에서 Windows→Linux 원격 작업과 세 기기 동시 사용이 어떻게 표시되는지 현장에서 확인한다. SSH target은 Orca의 연결 방식으로 검토하며, 별도 SSH 경로를 임의로 설치하거나 공개하지 않는다. 공식 근거: [Orca 다운로드](https://orca.dev/download), [실행 방식](https://orca.dev/docs/ways-to-run), [모바일 페어링](https://orca.dev/docs/mobile).
+
+### 네트워크·Tailscale DNS 기준
+
+- Tailscale 관리 콘솔: 전역 네임서버 `8.8.8.8`, `8.8.4.4`, `1.1.1.1`, `1.0.0.1`, **Override DNS servers** 켜짐, **MagicDNS** 켜짐, Split DNS는 테일넷 도메인만.
+- Windows 읽기 전용 검증: `tailscale status`, `tailscale dns status`, `Get-DnsClientServerAddress`, `Get-DnsClientNrptRule`, `Get-NetIPInterface`(메트릭), `Resolve-DnsName`(100.100.100.100/8.8.8.8/1.1.1.1), WSL `/etc/resolv.conf` 확인을 `scripts/check-network.ps1`로 수행한다.
+- Linux/WSL 읽기 전용 검증: `scripts/check-network-linux.sh`로 Tailscale 유무, `/etc/resolv.conf`, `100.x` 경로, WSL 여부를 확인한다.
+- 설정 변경은 승인 게이트 뒤에만 사람이 직접 한다. 자세한 절차·원복은 [docs/TAILSCALE_DNS.md](docs/TAILSCALE_DNS.md), 증상별 조치는 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), 새 기기 적용은 [docs/NEW_DEVICE.md](docs/NEW_DEVICE.md)에 있다.
 
 ## 진행 순서
 
@@ -99,13 +111,16 @@ Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android
 구현 단계에서 아래 파일을 만들되, 먼저 각 스크립트의 읽기/쓰기 범위를 명시한다.
 
 - `README.md`: 복제 후 시작 순서, 지원 조건, 안전 원칙, 빠른 문제 해결
-- `scripts/inspect.ps1`: Windows 데스크톱용 읽기 전용 사전 점검
-- `scripts/inspect-linux.sh`: Linux 노트북용 읽기 전용 사전 점검
-- `scripts/workflow.ps1`: 데스크톱→노트북→모바일 단계와 드라이런 출력
+- `UPGRADE_PLAN.md`: 업그레이드 계획서(교훈·1군/2군 구조·파일별 변경·검증·원복)
+- `scripts/inspect.ps1`: Windows 데스크톱용 읽기 전용 사전 점검(`TailscalePresent` 포함)
+- `scripts/inspect-linux.sh`: Linux 노트북용 읽기 전용 사전 점검(WSL·Tailscale·DNS 요약 포함)
+- `scripts/check-network.ps1`: Windows PowerShell 5.1 읽기 전용 네트워크·Tailscale 점검
+- `scripts/check-network-linux.sh`: Linux/WSL 읽기 전용 네트워크·Tailscale 점검
+- `scripts/workflow.ps1`: 데스크톱→노트북→모바일 단계와 드라이런 출력(네트워크·Tailscale 단계 포함)
 - `scripts/connect-orca.ps1`: 검증된 Orca 연결 안내/실행(지원 기능 확인 후)
 - `scripts/rollback.ps1`: 이 저장소가 만든 승인 설정만 원복
-- `docs/`: 권한·네트워크·모바일 페어링·문제 해결 안내
-- `tests/`: 모의 환경 기반 검사 및 비파괴성 점검
+- `docs/TAILSCALE_DNS.md`, `docs/NEW_DEVICE.md`, `docs/TROUBLESHOOTING.md`, `docs/device.example.json`: DNS 절차·새 기기 적용·문제 해결 표·로컬 설정 예시
+- `tests/`: 모의 환경 기반 검사 및 비파괴성 점검(`check-network` PS/Bash 테스트 포함)
 
 실제 자격증명·기기 주소·사용자 경로는 저장소에 포함하지 않는다. 파괴적 명령, 앱 제거/수정, 사용자 폴더 순회·정리는 스크립트에서 금지한다. 설치/설정 자동화는 승인 게이트를 우회할 수 없게 분리한다.
 
@@ -119,6 +134,8 @@ Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android
 6. Android 설치 링크와 데스크톱-모바일 연결 안내는 지원 여부 확인 후 제공된다.
 7. 연결 단절 및 재부팅 복구 절차를 전용 테스트 환경에서 확인했다.
 8. 한국어 안내만으로 비전문 사용자도 단계 순서를 따라갈 수 있다.
+9. 1군 Tailscale·2군 Relay 구조와 Tailscale DNS 목표 상태·검증·원복 절차가 문서화되고, 읽기 전용 점검 스크립트가 같은 기대값을 확인한다.
+10. 다른 Windows 데스크톱·Linux 노트북·Android 모바일에 적용하는 순서와 로컬 전용 설정 예시가 문서화되어 있다.
 
 ## 구현 모듈과 품질 게이트
 

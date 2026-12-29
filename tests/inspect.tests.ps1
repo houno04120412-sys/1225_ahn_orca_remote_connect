@@ -7,7 +7,7 @@ $result = $raw | ConvertFrom-Json
 $required = @(
     'WindowsCaption', 'WindowsVersion', 'WindowsBuild', 'Architecture',
     'PowerShellVersion', 'PhysicalMemoryGiB', 'SystemDrive',
-    'SystemDriveFreeGiB', 'BatteryPresent', 'ReadOnly',
+    'SystemDriveFreeGiB', 'BatteryPresent', 'TailscalePresent', 'ReadOnly',
     'OutputFileCreated', 'UserFilesInspected', 'AppsInspectedOrChanged'
 )
 foreach ($name in $required) {

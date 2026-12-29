@@ -16,6 +16,13 @@ function Get-InspectionResult {
     $systemDrive = [System.Environment]::GetEnvironmentVariable('SystemDrive')
     $disk = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DeviceID='$systemDrive'"
     $battery = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue)
+    $tailscalePresent = $false
+    if ($null -ne (Get-Command -Name 'tailscale.exe' -ErrorAction SilentlyContinue)) {
+        $tailscalePresent = $true
+    }
+    elseif ($env:ProgramFiles -and (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'))) {
+        $tailscalePresent = $true
+    }
 
     [pscustomobject]@{
         WindowsCaption = [string]$os.Caption
@@ -27,6 +34,7 @@ function Get-InspectionResult {
         SystemDrive = [string]$systemDrive
         SystemDriveFreeGiB = [math]::Round(([double]$disk.FreeSpace / 1GB), 1)
         BatteryPresent = ($battery.Count -gt 0)
+        TailscalePresent = $tailscalePresent
         CollectedAtLocal = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
         ReadOnly = $true
         OutputFileCreated = $false

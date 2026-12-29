@@ -1,0 +1,31 @@
+{
+  "desktop": {
+    "tailnetHost": "<desktop-tailnet-host>",
+    "tailnetIp": "100.x.y.z",
+    "orcaHostPort": 6768,
+    "wslRuntimePort": 6801,
+    "tailscaleServePublicPorts": [6800, 6801],
+    "tailscaleServeTargetPort": 6801,
+    "windowsUser": "<windows-user>"
+  },
+  "laptop": {
+    "tailnetHost": "<laptop-tailnet-host>",
+    "tailnetIp": "100.a.b.c"
+  },
+  "mobile": {
+    "deviceLabel": "<android-device-label>",
+    "pairingOrder": ["tailnet", "relay"]
+  },
+  "tailscale": {
+    "tailnetDomain": "<tailnet>.ts.net",
+    "globalResolvers": ["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"],
+    "overrideDnsServers": true,
+    "magicDns": true
+  },
+  "orca": {
+    "pairingHost": "desktop",
+    "notificationFilter": {
+      "onlyWhenDesktopAway": true
+    }
+  }
+}

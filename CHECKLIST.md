@@ -15,11 +15,19 @@
 - [x] Orca 상태/환경 조회: 현재 로컬 Linux 런타임만 보이고 저장된 원격 환경은 없음
 - [ ] PowerShell 7 및 실제 오래된 노트북에서 현장 실행 확인
 - [x] 공식 Orca 문서에서 Windows/Linux desktop과 Android 동반 앱의 배포 지원 확인
+- [x] `UPGRADE_PLAN.md`에 1군 Tailscale·2군 Relay 구조, 교훈, 파일별 변경, 검증·원복, 새 기기 절차 기록
+- [x] Windows 읽기 전용 네트워크·Tailscale 점검 `scripts/check-network.ps1` 추가(PowerShell 5.1 파싱·실행 검사 통과)
+- [x] Linux/WSL 읽기 전용 네트워크·Tailscale 점검 `scripts/check-network-linux.sh` 추가(문법·실행 검사 통과)
+- [x] `scripts/workflow.ps1 -DryRun`에 Tailscale DNS·네트워크 검증·serve·Relay 예외 경로 추가(테스트 통과)
+- [x] `docs/TAILSCALE_DNS.md`, `docs/NEW_DEVICE.md`, `docs/TROUBLESHOOTING.md`, `docs/device.example.json` 추가
+- [x] `.gitignore`에 `device.local.json` 등 로컬 전용 설정 제외
+- [x] 새 테스트 2종(`tests/check-network.tests.ps1`, `tests/check-network-linux.tests.sh`) 통과, 기존 테스트 3종도 통과
 - [ ] Windows desktop ↔ Linux 노트북의 Remote Orca Server/SSH target 실제 연결 경로 확인
-- [ ] Android 모바일을 같은 데스크톱 작업 호스트에 페어링 확인
+- [ ] Android 모바일을 같은 데스크톱 작업 호스트에 페어링 확인(tailnet 직접 + Relay 예비)
 - [ ] 전용 테스트 폴더로 데스크톱 작업 위치 및 재접속 확인
 - [ ] 노트북 재접속 확인 후 공식 Android 설치 페이지와 카카오톡 복사용 한 문장 제공
 - [ ] 현장 사용자가 안전 경계·복구 안내 확인
+- [ ] 다른 Windows 데스크톱·Linux 노트북·Android 모바일에서 `docs/NEW_DEVICE.md` 절차 재현 확인
 
 ## 이번 무변경 실험 결과
 
@@ -28,6 +36,24 @@
 - Orca CLI에서 로컬 Linux 런타임은 확인했지만 저장된 원격 환경은 비어 있었어요. 모바일 페어링도 이 세션에서 접근할 수 없어 확인하지 않았어요.
 - 따라서 실제 Windows Orca↔Linux Orca 연결, Android 페어링, 성능 전후 비교는 현장 단계에서 남아 있어요.
 - 검사 중 앱 설치, 사용자 파일 접근, 파일 삭제, 시스템/앱 설정 변경, 추가 프로그램 설치는 하지 않았어요.
+
+## 업그레이드 검증 기록 (2026-12-29)
+
+실행 환경: WSL에서 `powershell.exe`(Windows PowerShell 5.1)와 Bash 사용. 모든 점검 스크립트는 읽기 전용이며
+파일을 만들거나 시스템 설정을 바꾸지 않았어요.
+
+| 검사 | 결과 |
+|---|---|
+| `tests/inspect.tests.ps1` | PASS — 필수 시스템 필드 + `TailscalePresent` 확인 |
+| `tests/workflow.tests.ps1` | PASS — 데스크톱→노트북→모바일 12단계, Tailscale DNS·serve·Relay·모바일 WSL 오연결 예외 확인 |
+| `tests/check-network.tests.ps1` | PASS — PS 5.1 파싱, JSON/텍스트 구조, 읽기 전용 경계, 금지 명령 정적 검사 |
+| `tests/inspect-linux.tests.sh` | PASS — Linux 사전 점검 + WSL·Tailscale·DNS·Tailnet 경로 필드 |
+| `tests/check-network-linux.tests.sh` | PASS — Bash 문법, 출력 필드, 닫힌 포트 WARN, 금지 명령 정적 검사 |
+| `scripts/check-network.ps1` 현장 읽기 전용 실행 | Tailscale running, DNS/MagicDNS enabled, 필수 리졸버 4개, serve `6800->6802`/`6801->6802`, 어댑터 DNS `100.100.100.100`, NRPT `.` 규칙, 메트릭 5<25, `100.100.100.100`/`8.8.8.8`/`1.1.1.1` 해석 성공, WSL `resolv.conf` nameserver+테일넷 접미사 확인 |
+| `scripts/check-network-linux.sh` 현장 실행 | WSL 환경 감지, `resolv.conf` nameserver·테일넷 접미사, `100.x` 경로 4개 확인 |
+
+현장에서 실제 값이 바뀌는 작업(serve 목표 재지정, 페어링, DNS 콘솔 변경)은 하지 않았어요.
+`docs/TROUBLESHOOTING.md`의 현장 확인 항목은 각 기기에서 확인해야 해요.
 
 ## 드라이런에서 확인한 예상 문제와 후속 작업
 

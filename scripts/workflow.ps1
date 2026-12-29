@@ -13,15 +13,17 @@ if (-not $DryRun) {
 
 $steps = @(
     '1. Desktop: read-only baseline check; report safe optimization candidates.',
-    '2. Desktop: user reviews and approves each change; apply and measure one at a time.',
-    '3. Desktop: user installs Orca from the verified official source; prepare host and test locally.',
-    '4. Linux laptop: user connects it to the internet; run the Bash read-only baseline check.',
-    '5. Linux laptop: review and approve each safe optimization; apply and measure one at a time.',
-    '6. Linux laptop: user installs Orca from the verified official AppImage/source and connects to desktop host.',
-    '7. Windows desktop + Linux laptop: test session, disconnect, reconnect, and confirm work stays on desktop.',
-    '8. Desktop chat: prepare one copyable KakaoTalk message with the verified Android link and steps.',
-    '9. User: manually send that message in KakaoTalk and install Orca on Android.',
-    '10. Mobile: pair Orca with the same desktop work environment and verify a test session.'
+    '2. Desktop: run read-only network/Tailscale check (check-network.ps1); user reviews and approves Tailscale install, sign-in, and DNS settings from docs/TAILSCALE_DNS.md; verify tier-1 tailnet path.',
+    '3. Desktop: user reviews and approves each change; apply and measure one at a time.',
+    '4. Desktop: user installs Orca from the verified official source; prepare host and test locally.',
+    '5. Linux laptop: user connects it to the internet; run the Bash read-only baseline check.',
+    '6. Linux laptop: run read-only network/Tailscale check (check-network-linux.sh); user approves Tailscale sign-in and connects the laptop to the same tailnet.',
+    '7. Linux laptop: review and approve each safe optimization; apply and measure one at a time.',
+    '8. Linux laptop: user installs Orca from the verified official AppImage/source and connects to the desktop host via tailnet address (orca pair --address <tailnet-host>); keep tier-2 relay as backup.',
+    '9. Windows desktop + Linux laptop: test session, disconnect, reconnect, and confirm work stays on desktop; check Orca port and Tailscale serve target after reboot.',
+    '10. Desktop chat: prepare one copyable KakaoTalk message with the verified Android link and steps.',
+    '11. User: manually send that message in KakaoTalk and install Orca on Android.',
+    '12. Mobile: pair Orca with the same desktop work environment (tailnet address first, Orca Relay as tier-2 backup) and verify a test session.'
 )
 
 Write-Output 'DRY RUN ONLY: no installation, optimization, cleanup, network, or configuration action was performed.'
@@ -31,14 +33,21 @@ foreach ($step in $steps) {
 
 Write-Output 'Potential blockers to resolve during the real run:'
 Write-Output '- Confirm the Linux Orca build and the exact SSH target/Remote Orca Server path supported by the Windows desktop version.'
+Write-Output '- Tailscale may be missing, signed out, or show peers as relay (DERP) instead of direct; run check-network before pairing and keep tier-2 Orca Relay as backup.'
+Write-Output '- Tailscale DNS mismatch (global resolvers, Override DNS, MagicDNS, adapter DNS, NRPT, interface metric) blocks MagicDNS names; apply only approved changes from docs/TAILSCALE_DNS.md.'
+Write-Output '- Orca runtime port can change after reboot (for example 6801 to 6802); keep Tailscale serve pointed at the current port and verify with check-network.'
 Write-Output '- Pairing may require same-network access, an approved VPN, or an owner action in the desktop UI.'
 Write-Output '- Low disk space or high background load may require a separately approved change; this workflow will not delete files or disable apps.'
 Write-Output '- Sleep, firewall policy, or organization policy may block reconnection; do not bypass policy or expose router ports.'
 
 Write-Output 'Simulated exception paths:'
-Write-Output '- Laptop has no internet: pause at step 4; user reconnects it to an approved network, then reruns the read-only check.'
+Write-Output '- Laptop has no internet: pause at step 5; user reconnects it to an approved network, then reruns the read-only check.'
 Write-Output '- Orca is unsupported on any one device: stop before installing that device; verify official support or report the blocker.'
 Write-Output '- User declines an optimization: skip that change; continue only if the remaining system meets the next-stage requirements.'
+Write-Output '- Tailscale DNS is disabled or resolver/NRPT/metric checks fail: stay read-only, report the check-network finding, and apply only the approved fix in docs/TAILSCALE_DNS.md.'
+Write-Output '- Tailnet path shows relay (DERP) or peer is idle/offline: verify both devices are online and on the same tailnet; if the direct path stays down, use tier-2 Orca Relay without opening router ports.'
+Write-Output '- Orca port changed after reboot or Tailscale serve target is stale: verify the current port with check-network, retarget serve only after approval, and record the old target for rollback.'
 Write-Output '- Pairing or reconnect fails: stop the test, capture a redacted error, verify host/network/policy read-only, and do not open public ports.'
+Write-Output '- Mobile is paired to the WSL host instead of the Windows desktop host or account/usage stays loading: re-pair mobile to the desktop Orca host; do not reuse the desktop management pairing code.'
 Write-Output '- Official Android link or UI is unverified: do not send a guessed link; hold mobile setup until verified.'
 Write-Output '- No remote laptop/mobile is registered: mark only the local checks as tested; do not claim end-to-end validation.'

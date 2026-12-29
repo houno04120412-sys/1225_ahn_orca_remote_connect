@@ -18,7 +18,14 @@ $expected = @(
     'User declines an optimization',
     'Pairing or reconnect fails',
     'Official Android link or UI is unverified',
-    'No remote laptop/mobile is registered'
+    'No remote laptop/mobile is registered',
+    'check-network.ps1',
+    'check-network-linux.sh',
+    'Tailscale DNS',
+    'tailnet',
+    'Tailscale serve',
+    'tier-2',
+    'Mobile is paired to the WSL host'
 )
 foreach ($item in $expected) {
     if (-not $text.Contains($item)) { throw "Dry-run is missing expected step: $item" }
