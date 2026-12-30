@@ -22,7 +22,8 @@
 | 재부팅 후 창이 최상위(topmost)로 떠서 방해 | 부팅 배치 설정에 `topmost: true` | 부팅 배치 설정 파일에서 topmost 값 확인(읽기만) | 설정에서 topmost 제거(승인 후). 원복: 이전 배치 설정으로 복원 |
 | WSL Orca가 `unauthorized`로 끊김 | 데스크톱 readiness/관리용 페어링 코드를 노트북이 재사용 | Orca 연결 상태·기기 목록·로그에서 `unauthorized` 확인 | 새 전용 페어링 오퍼로 다시 연결. 노트북·휴대폰은 관리 코드를 재사용하지 않음 |
 | 모바일이 WSL 호스트에 직접 붙어 계정·사용량이 `계정 로드 중…`에서 멈춤 | WSL 관리형 orcad가 `accounts.list`/`subscribe`를 `accounts_managed_by_desktop`으로 거부 | 모바일 페어링 대상이 WSL인지 데스크톱 Orca인지 확인, `orca account list --json`(현장 확인) | 모바일을 Windows 데스크톱 Orca 호스트에 다시 페어링. 현장에 사용량 브리지가 있으면 상태만 확인(자동 적용은 범위 밖) |
-| 모바일로 같은 보고가 2번 옴 | 노트북이 데스크톱 WSL에 직접 연결돼 알림이 한 번 더 전달, 같은 휴대폰이 데스크톱에도 직접 페어링 | 노트북의 데스크톱 WSL 직접 환경, `orca pair devices` 목록 | 호스트마다 최신 휴대폰 페어링 1개만 유지. 데스크톱 앱 기기(`Runtime …`)가 아닌지 확인 후 `orca pair revoke <id>`. `… via <기기>` 위임 행은 지우지 않음 |
+| 모바일로 같은 보고가 2번 옴 | 노트북이 데스크톱 WSL 세션을 미러링하며 같은 휴대폰 토큰으로 푸시를 한 번 더 보냄(실행 호스트 push coverage 응답 실패 시) | 노트북 `orca-devices.json`의 휴대폰 행 `pushRegistration`과 WSL `desktop_link.phones.push_phones`, 노트북 실행기 환경 | 푸시 발신 호스트를 데스크톱 WSL 1곳만 둔다: 노트북 `orca-launch`에 `ORCA_MOBILE_PUSH_MODE=disabled`(기본값), 노트북 휴대폰 행의 `pushRegistration` 제거, `relayed-phone-servers.json`은 `[]`. 호스트마다 최신 휴대폰 페어링 1개 유지, `… via <기기>` 위임 행은 revoke 금지 |
+| 안드로이드 Tailscale에서 TSMP ping은 되는데 TCP 연결이 모두 시간 초과 | 1.106.x Android 데이터 경로 회귀(예: tailscale/tailscale#22925) | 폰에서 PC 포트·PC에서 폰 포트 `nc`로 TCP 확인, 같은 시각 LAN 경로 정상인지 비교 | 앱 완전 삭제 후 1.104.7 설치·재로그인, 폰 비공개 DNS와 tailnet MagicDNS/DNS 설정이 그대로인지 확인. 원복: 최신 버전 재설치 |
 | 업무 중에도 휴대폰 알림이 옴 | 알림 필터가 항상 알림으로 바뀜 | 휴대폰 푸시 등록 필터 확인 | 사용자 확정 설정 `onlyWhenDesktopAway: true` 유지. 변경은 사용자 확인 후 |
 | 노트북 잠금화면·절전에서 연결 끊김, 화면 어두움 | 덮개 닫기·유휴 절전·디밍 정책 | 전원/덮개/디밍 설정 읽기 | AC 전원 시 덮개 닫기 무시 등은 승인 후. 원복: 이전 전원 설정 기록 복원 |
 | 모바일 Relay가 꺼짐(`Signed out`) | Linux Orca 실행기의 키링 백엔드가 실행마다 달라 저장 세션을 못 풂 | `orca auth status`, 실행기 스크립트의 `--password-store` | 실행기를 `--password-store=kwallet6` 등으로 고정, `orca auth login`으로 재로그인 후 `orca pair --mobile --relay` 재확인 |
