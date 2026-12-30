@@ -14,7 +14,13 @@
   },
   "mobile": {
     "deviceLabel": "<android-device-label>",
-    "pairingOrder": ["tailnet", "relay"]
+    "pairingOrder": ["tailnet", "relay"],
+    "tethering": "usb",
+    "controlOrder": ["tailscale", "lan", "usb"],
+    "adbPort": 5555,
+    "optimization": {
+      "deleteUserData": false
+    }
   },
   "tailscale": {
     "tailnetDomain": "<tailnet>.ts.net",

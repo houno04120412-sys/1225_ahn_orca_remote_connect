@@ -20,12 +20,18 @@
 - [x] Linux/WSL 읽기 전용 네트워크·Tailscale 점검 `scripts/check-network-linux.sh` 추가(문법·실행 검사 통과)
 - [x] `scripts/workflow.ps1 -DryRun`에 Tailscale DNS·네트워크 검증·serve·Relay 예외 경로 추가(테스트 통과)
 - [x] `docs/TAILSCALE_DNS.md`, `docs/NEW_DEVICE.md`, `docs/TROUBLESHOOTING.md`, `docs/device.example.json` 추가
+- [x] `docs/MOBILE_ANDROID.md` 추가 — Android USB 테더링 연결 → ADB 제어 연결(Tailscale→LAN→USB, `adb tcpip 5555`) → 사용자 데이터를 지우지 않는 모바일 최적화 절차
+- [x] `scripts/workflow.ps1 -DryRun`에 Android USB 테더링·ADB 제어 연결·데이터 비삭제 최적화 단계와 예외 경로 추가(테스트 통과)
+- [x] `docs/device.example.json`에 모바일 테더링·제어 순서·`deleteUserData: false` 예시 추가
 - [x] `.gitignore`에 `device.local.json` 등 로컬 전용 설정 제외
 - [x] 새 테스트 2종(`tests/check-network.tests.ps1`, `tests/check-network-linux.tests.sh`) 통과, 기존 테스트 3종도 통과
 - [ ] Windows desktop ↔ Linux 노트북의 Remote Orca Server/SSH target 실제 연결 경로 확인
 - [ ] Android 모바일을 같은 데스크톱 작업 호스트에 페어링 확인(tailnet 직접 + Relay 예비)
 - [ ] 전용 테스트 폴더로 데스크톱 작업 위치 및 재접속 확인
 - [ ] 노트북 재접속 확인 후 공식 Android 설치 페이지와 카카오톡 복사용 한 문장 제공
+- [ ] Android USB 테더링 연결과 Wi-Fi를 끈 상태(모바일 데이터)의 테일넷 TCP 확인
+- [ ] 모바일 제어 연결(ADB `5555`)을 Tailscale → LAN → USB 순서로 확인하고 재부팅 뒤 복귀 확인
+- [ ] 모바일 최적화는 승인된 비파괴 항목만 적용하고 문서·사진 등 사용자 데이터 삭제 0건·목록 해시 동일 확인
 - [ ] 현장 사용자가 안전 경계·복구 안내 확인
 - [ ] 다른 Windows 데스크톱·Linux 노트북·Android 모바일에서 `docs/NEW_DEVICE.md` 절차 재현 확인
 
@@ -45,7 +51,7 @@
 | 검사 | 결과 |
 |---|---|
 | `tests/inspect.tests.ps1` | PASS — 필수 시스템 필드 + `TailscalePresent` 확인 |
-| `tests/workflow.tests.ps1` | PASS — 데스크톱→노트북→모바일 12단계, Tailscale DNS·serve·Relay·모바일 WSL 오연결 예외 확인 |
+| `tests/workflow.tests.ps1` | PASS — 데스크톱→노트북→모바일 15단계(USB 테더링·ADB 제어 연결·비삭제 최적화 포함), Tailscale DNS·serve·Relay·모바일 WSL 오연결·ADB 권한/재부팅 예외 확인 |
 | `tests/check-network.tests.ps1` | PASS — PS 5.1 파싱, JSON/텍스트 구조, 읽기 전용 경계, 금지 명령 정적 검사 |
 | `tests/inspect-linux.tests.sh` | PASS — Linux 사전 점검 + WSL·Tailscale·DNS·Tailnet 경로 필드 |
 | `tests/check-network-linux.tests.sh` | PASS — Bash 문법, 출력 필드, 닫힌 포트 WARN, 금지 명령 정적 검사 |
@@ -64,6 +70,9 @@
 | 최적화 변경 승인 거절 | 거절한 변경은 건너뛰고, 다음 단계 조건을 충족하는지 다시 판단 |
 | 페어링/재접속 실패 | 민감정보를 가린 오류만 확인하고 호스트·네트워크·정책을 읽기 전용으로 점검 |
 | Android 공식 링크/UI 미확인 | 추측 링크를 보내지 않고 모바일 단계 보류 |
+| Android USB 테더링이 안 됨(충전 전용 케이블·테더링 꺼짐) | 사용자가 데이터 케이블로 바꾸고 USB 테더링을 켠 뒤 읽기 전용으로 인터넷 연결 확인 |
+| Android ADB가 `unauthorized`·`offline`이거나 재부팅 뒤 `5555`가 안 붙음 | 휴대폰 USB 디버깅 허용 확인, USB로 `adb tcpip 5555` 한 번 실행 또는 신뢰 Wi-Fi에서 무선 디버깅을 켜고 TLS 포트 연결 뒤 `5555` 승격. USB·신뢰 Wi-Fi 없이 모바일 데이터만으로 재부팅하면 자동 복구 불가(제한 기록) |
+| 모바일 최적화에서 데이터 삭제를 요구함 | 이 워크플로는 문서·사진·동영상·다운로드·앱 데이터를 절대 삭제하지 않음. 승인된 리소스 설정과 앱 캐시 정리(`pm trim-caches`)만 적용 |
 | 원격 노트북/모바일이 현재 Orca에 등록되지 않음 | 로컬 점검만 완료로 기록하고 연결 테스트를 통과로 표시하지 않음 |
 | 절전/방화벽/조직 정책이 연결 방해 | 정책 우회나 공용 포트 개방 없이 사용자 승인 범위의 대안을 검토 |
 

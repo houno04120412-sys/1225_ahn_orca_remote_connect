@@ -23,7 +23,10 @@ $steps = @(
     '9. Windows desktop + Linux laptop: test session, disconnect, reconnect, and confirm work stays on desktop; check Orca port and Tailscale serve target after reboot.',
     '10. Desktop chat: prepare one copyable KakaoTalk message with the verified Android link and steps.',
     '11. User: manually send that message in KakaoTalk and install Orca on Android.',
-    '12. Mobile: pair Orca with the same desktop work environment (tailnet address first, Orca Relay as tier-2 backup) and verify a test session.'
+    '12. Mobile: pair Orca with the same desktop work environment (tailnet address first, Orca Relay as tier-2 backup) and verify a test session.',
+    '13. Android mobile: connect the phone to the desktop with a USB data cable; user enables USB tethering and, if ADB is needed, USB debugging with the RSA prompt; verify desktop internet through the phone and keep the mobile connection working with Wi-Fi off.',
+    '14. Android mobile: verify the mobile control connection (ADB) in order: 1) Tailscale <phone-tailnet-ip>:5555, 2) same Wi-Fi/LAN direct, 3) USB cable; restore the fixed port with adb tcpip 5555 after USB or a random TLS port, and check adb shell echo ok with only one ADB connection.',
+    '15. Android mobile: read-only baseline (storage, photos/documents manifest hash, app cache, settings), then user approves each non-destructive optimization item; apply and compare; never delete documents, photos, videos, downloads, or app data.'
 )
 
 Write-Output 'DRY RUN ONLY: no installation, optimization, cleanup, network, or configuration action was performed.'
@@ -50,4 +53,8 @@ Write-Output '- Orca port changed after reboot or Tailscale serve target is stal
 Write-Output '- Pairing or reconnect fails: stop the test, capture a redacted error, verify host/network/policy read-only, and do not open public ports.'
 Write-Output '- Mobile is paired to the WSL host instead of the Windows desktop host or account/usage stays loading: re-pair mobile to the desktop Orca host; do not reuse the desktop management pairing code.'
 Write-Output '- Official Android link or UI is unverified: do not send a guessed link; hold mobile setup until verified.'
+Write-Output '- Android USB tethering does not provide desktop internet or the cable is charge-only: stop at step 13; ask the user to enable USB tethering with a data cable; do not continue mobile control setup.'
+Write-Output '- Android USB debugging is not authorized or the phone shows unauthorized/offline: ask the user to accept the USB debugging prompt; keep the paired PC key and retry the ADB routes in order.'
+Write-Output '- Android rebooted without USB or trusted Wi-Fi: wireless debugging stays off on mobile data only; connect USB once for adb tcpip 5555 or enable wireless debugging on trusted Wi-Fi, and record the limitation.'
+Write-Output '- User declines a mobile optimization item or asks to free more space by deleting data: skip the item; never delete documents, photos, videos, downloads, or app data; only apply approved non-destructive settings or app cache trim.'
 Write-Output '- No remote laptop/mobile is registered: mark only the local checks as tested; do not claim end-to-end validation.'

@@ -25,7 +25,17 @@ $expected = @(
     'tailnet',
     'Tailscale serve',
     'tier-2',
-    'Mobile is paired to the WSL host'
+    'Mobile is paired to the WSL host',
+    'USB tethering',
+    'USB debugging',
+    'mobile control connection (ADB)',
+    'adb tcpip 5555',
+    'adb shell echo ok',
+    'never delete documents, photos, videos, downloads, or app data',
+    'Android USB tethering does not provide desktop internet',
+    'Android USB debugging is not authorized',
+    'Android rebooted without USB or trusted Wi-Fi',
+    'app cache trim'
 )
 foreach ($item in $expected) {
     if (-not $text.Contains($item)) { throw "Dry-run is missing expected step: $item" }

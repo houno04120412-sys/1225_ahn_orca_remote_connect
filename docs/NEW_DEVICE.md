@@ -74,16 +74,27 @@ cp docs/device.example.json device.local.json
 
 ## 3. Android 모바일
 
+자세한 절차는 [MOBILE_ANDROID.md](MOBILE_ANDROID.md)를 봅니다.
+
 1. 데스크톱에서 확인한 공식 Android 설치 링크와 짧은 설명만 사용합니다(추측 링크 금지).
 2. 모바일에도 Tailscale을 설치·로그인해 같은 tailnet에 둡니다(1군).
 3. 모바일 Orca는 **Windows 데스크톱 Orca 호스트**에 페어링합니다.
    - WSL 호스트에 직접 붙이면 계정·사용량이 `계정 로드 중…`에서 멈출 수 있습니다.
    - 1군: `orca pair --mobile --address <desktop-tailnet-host>`(같은 tailnet).
    - 2군 예비: `orca pair --mobile --relay`(호스트 Orca가 계정에 로그인돼 있을 때, 나가는 443만 사용).
-4. 호스트마다 휴대폰 페어링은 최신 1개만 남깁니다. 오래된 항목은
+4. **USB 테더링 연결:** Android를 USB 데이터 케이블로 데스크톱에 연결하고 사용자가 휴대폰에서
+   USB 테더링을 켭니다. 데스크톱이 휴대폰 네트워크로 인터넷에 연결되는지 확인하고, Wi-Fi를 끈 상태에서도
+   데스크톱 ↔ 모바일 테일넷 TCP와 Orca 작업 전달이 되는지 확인합니다.
+5. **모바일 제어 연결(ADB):** 1순위 Tailscale `<phone-tailnet-ip>:5555`, 2순위 같은 Wi-Fi/LAN 직접,
+   3순위 USB 케이블 순서로 붙습니다. USB나 무작위 TLS 포트로 붙으면 사용자가 USB 디버깅을 허용한 뒤
+   `adb tcpip 5555`로 고정 포트를 복원하고 `adb shell echo ok`로 응답을 확인합니다.
+6. **모바일 최적화(데이터 삭제 금지):** 읽기 전용 기준값을 기록하고 데이터와 무관한 리소스 설정·앱 캐시(`pm trim-caches`)만
+   항목별 승인 후 적용합니다. **문서·사진·동영상·다운로드·앱 데이터는 오래된 것이어도 절대 삭제하지 않습니다.**
+   적용 뒤 사진·문서 목록 해시와 가시성·키보드·접근성·단축어·비공개 DNS·VPN·ADB·배터리/Doze 예외 값이 그대로인지 비교합니다.
+7. 호스트마다 휴대폰 페어링은 최신 1개만 남깁니다. 오래된 항목은
    `orca pair devices`로 확인한 뒤, 데스크톱 앱 기기(`Runtime …` 등)가 아닌지 확인하고
    `orca pair revoke <id>`로 정리합니다. `… via <기기>` 위임 행은 함부로 지우지 않습니다.
-5. 알림 설정은 사용자 확정대로 `onlyWhenDesktopAway: true`(데스크톱·노트북을 3분 이상 안 쓰거나
+8. 알림 설정은 사용자 확정대로 `onlyWhenDesktopAway: true`(데스크톱·노트북을 3분 이상 안 쓰거나
    잠금일 때만)를 유지합니다. 바꾸려면 사용자 확인이 필요합니다.
 
 ## 4. 검증 체크리스트
@@ -94,6 +105,9 @@ cp docs/device.example.json device.local.json
 - [ ] 전용 테스트 작업으로 노트북·모바일에서 조작 → 작업은 데스크톱에서 실행/저장
 - [ ] 데스크톱/노트북 재부팅 뒤 재연결 확인(Orca 포트 변경·serve 목표 포함)
 - [ ] 모바일 계정·사용량 표시 정상, 중복 알림 없음
+- [ ] Android USB 테더링 연결과 Wi-Fi를 끈 상태의 테일넷 TCP 확인
+- [ ] 모바일 제어 연결(ADB `5555`)을 Tailscale → LAN → USB 순서로 확인
+- [ ] 모바일 최적화 뒤 문서·사진 등 사용자 데이터 삭제 0건, 목록 해시 동일
 - [ ] 연결 끊김 시 2군 Relay 또는 기존 경로로 복구 가능
 
 ## 5. 원복 방법
@@ -101,12 +115,13 @@ cp docs/device.example.json device.local.json
 - Tailscale DNS: `docs/TAILSCALE_DNS.md`의 원복 절차.
 - Tailscale serve 목표: 변경 전 `tailscale serve status` 기록값으로 되돌립니다.
 - 페어링: `orca pair devices`로 ID 확인 후 `orca pair revoke <id>`(데스크톱 앱 기기는 제외).
+- 모바일 설정: 끈 리소스 설정은 적용 전 기록한 이전 값으로 되돌리고, USB 테더링·무선 디버깅은 사용자가 휴대폰 설정에서 끕니다. ADB 키·페어링은 삭제하지 않습니다.
 - Orca/Tailscale 설치 제거는 OS 설정에서 사용자 승인 후 진행합니다.
 - 저장소 변경: `git revert <커밋>`.
 
 ## 하지 않을 것
 
-- 사용자 파일·문서·앱 열람·수정·삭제
+- 사용자 파일·문서·사진·앱 열람·수정·삭제(오래된 파일 격리 후 삭제 포함)
 - 방화벽 규칙 변경, 라우터 포트 공개, 보안 설정 완화
 - 비밀값(토큰·키·계정·개인 IP·호스트명) 커밋
-- 승인 없는 자동 설치·설정 변경
+- 승인 없는 자동 설치·설정 변경, `pm clear` 같은 앱 데이터 초기화
