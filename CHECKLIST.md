@@ -23,6 +23,7 @@
 - [x] `docs/MOBILE_ANDROID.md` 추가 — Android USB 테더링 연결 → ADB 제어 연결(Tailscale→LAN→USB, `adb tcpip 5555`) → 사용자 데이터를 지우지 않는 모바일 최적화 절차
 - [x] `scripts/workflow.ps1 -DryRun`에 Android USB 테더링·ADB 제어 연결·데이터 비삭제 최적화 단계와 예외 경로 추가(테스트 통과)
 - [x] `docs/device.example.json`에 모바일 테더링·제어 순서·`deleteUserData: false` 예시 추가
+- [x] `tests/workflow.tests.ps1`에 모바일 13~15단계 순서·개수, 파괴적 명령 금지(정적 검사), 모바일 문서·예시 설정의 비삭제 계약 검사 추가(통과)
 - [x] `.gitignore`에 `device.local.json` 등 로컬 전용 설정 제외
 - [x] 새 테스트 2종(`tests/check-network.tests.ps1`, `tests/check-network-linux.tests.sh`) 통과, 기존 테스트 3종도 통과
 - [ ] Windows desktop ↔ Linux 노트북의 Remote Orca Server/SSH target 실제 연결 경로 확인
@@ -42,6 +43,16 @@
 - Orca CLI에서 로컬 Linux 런타임은 확인했지만 저장된 원격 환경은 비어 있었어요. 모바일 페어링도 이 세션에서 접근할 수 없어 확인하지 않았어요.
 - 따라서 실제 Windows Orca↔Linux Orca 연결, Android 페어링, 성능 전후 비교는 현장 단계에서 남아 있어요.
 - 검사 중 앱 설치, 사용자 파일 접근, 파일 삭제, 시스템/앱 설정 변경, 추가 프로그램 설치는 하지 않았어요.
+
+## 드라이런·시뮬레이션 검증 (2026-12-31)
+
+Windows PowerShell 5.1에서 `scripts/workflow.ps1 -DryRun`을 실행한 결과와 정적 검사 결과입니다. 실제 기기·휴대폰 설정은 바꾸지 않았습니다.
+
+- 드라이런은 15단계를 순서대로 출력하고, 13~15단계(Android USB 테더링 → ADB 제어 연결 → 비삭제 최적화)가 들어 있어요.
+- 예외 경로 4가지를 출력해요: USB 테더링 실패(충전 전용 케이블 등), ADB `unauthorized`/`offline`, USB·신뢰 Wi-Fi 없이 재부팅, 최적화 중 데이터 삭제 요구.
+- `workflow.ps1`에는 삭제·변경 명령(`Remove-Item`, `pm clear`, `adb shell rm`, `adb uninstall` 등)이 없어요.
+- `docs/MOBILE_ANDROID.md`와 `docs/device.example.json`은 테더링 `usb`, 제어 순서 `tailscale,lan,usb`, `deleteUserData: false`를 지켜요.
+- `tests/workflow.tests.ps1`(15단계·순서·정적 검사·비삭제 계약), `tests/inspect.tests.ps1`, `tests/check-network.tests.ps1`, `tests/inspect-linux.tests.sh`, `tests/check-network-linux.tests.sh` 모두 PASS.
 
 ## 업그레이드 검증 기록 (2026-12-29)
 

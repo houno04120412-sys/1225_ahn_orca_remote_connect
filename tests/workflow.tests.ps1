@@ -42,4 +42,33 @@ foreach ($item in $expected) {
 }
 if (-not $text.StartsWith('DRY RUN ONLY:')) { throw 'Dry-run must clearly state that it performs no changes.' }
 
-Write-Output 'PASS: dry-run includes the desktop-first three-device sequence and states that it performs no changes.'
+# Mobile stages must be complete and in order.
+$stepLines = @($output | Where-Object { $_ -match '^[0-9]+\. ' })
+if ($stepLines.Count -ne 15) { throw "Dry-run must list 15 steps, got $($stepLines.Count)." }
+$i13 = $text.IndexOf('13. Android mobile')
+$i14 = $text.IndexOf('14. Android mobile')
+$i15 = $text.IndexOf('15. Android mobile')
+if ($i13 -lt 0 -or $i14 -le $i13 -or $i15 -le $i14) { throw 'Android mobile steps 13-15 are missing or out of order.' }
+
+# Static guard: the dry-run script itself must not contain destructive or mutating commands.
+$workflowText = Get-Content -LiteralPath $scriptPath -Raw
+$forbidden = @('Remove-Item', 'Set-Content', 'Out-File', 'pm clear', 'adb shell rm', 'adb uninstall', 'Format-Volume', 'Clear-Disk')
+foreach ($pattern in $forbidden) {
+    if ($workflowText.Contains($pattern)) { throw "Forbidden destructive pattern in workflow.ps1: $pattern" }
+}
+
+# Mobile runbook and example config must keep the non-destructive contract.
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$mobileDoc = Join-Path $repoRoot 'docs/MOBILE_ANDROID.md'
+if (-not (Test-Path -LiteralPath $mobileDoc)) { throw 'docs/MOBILE_ANDROID.md is missing.' }
+$mobileText = Get-Content -LiteralPath $mobileDoc -Raw -Encoding UTF8
+foreach ($needle in @('adb tcpip 5555', 'adb shell echo ok', 'pm trim-caches', 'USB')) {
+    if (-not $mobileText.Contains($needle)) { throw "Mobile runbook is missing: $needle" }
+}
+$devicePath = Join-Path $repoRoot 'docs/device.example.json'
+$device = (Get-Content -LiteralPath $devicePath -Raw -Encoding UTF8) | ConvertFrom-Json
+if ($device.mobile.tethering -ne 'usb') { throw 'device.example.json mobile.tethering must be usb.' }
+if (($device.mobile.controlOrder -join ',') -ne 'tailscale,lan,usb') { throw 'device.example.json mobile.controlOrder must be tailscale,lan,usb.' }
+if ($device.mobile.optimization.deleteUserData -ne $false) { throw 'device.example.json mobile.optimization.deleteUserData must be false.' }
+
+Write-Output 'PASS: dry-run includes the desktop-first three-device sequence, the ordered Android mobile stages, non-destructive guards, and states that it performs no changes.'
