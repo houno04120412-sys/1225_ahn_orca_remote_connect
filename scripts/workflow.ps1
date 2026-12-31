@@ -58,3 +58,11 @@ Write-Output '- Android USB debugging is not authorized or the phone shows unaut
 Write-Output '- Android rebooted without USB or trusted Wi-Fi: wireless debugging stays off on mobile data only; connect USB once for adb tcpip 5555 or enable wireless debugging on trusted Wi-Fi, and record the limitation.'
 Write-Output '- User declines a mobile optimization item or asks to free more space by deleting data: skip the item; never delete documents, photos, videos, downloads, or app data; only apply approved non-destructive settings or app cache trim.'
 Write-Output '- No remote laptop/mobile is registered: mark only the local checks as tested; do not claim end-to-end validation.'
+Write-Output '- All connection alternatives fail: stop at the failing step, record the redacted error and limitation; do not delete data, reset apps, or open public ports.'
+
+Write-Output 'Connection alternatives (try in order):'
+Write-Output '- 1st/primary: Tailscale direct path (mobile Orca and laptop Orca via tailscale serve; mobile ADB <phone-tailnet-ip>:5555); mobile network Wi-Fi.'
+Write-Output '- 2nd/backup: Orca Relay for Orca apps (host account sign-in required); same Wi-Fi/LAN direct for mobile ADB (last LAN IP, mDNS _adb._tcp/_adb-tls-connect._tcp, TLS port scan, /24 5555 scan); mobile network USB tethering.'
+Write-Output '- 3rd/emergency: USB cable for mobile ADB (adb tcpip 5555); mobile network mobile data over Tailscale.'
+Write-Output '- Keep-alive (user setting style): battery saver off, Tailscale always-on VPN (lockdown off), Doze/background/Data Saver exceptions for Tailscale, Orca, snippet app, Boot Keeper; private DNS unchanged; Boot Keeper re-enables adb_wifi_enabled after boot and every 15 minutes.'
+Write-Output '- Before changing route, run the read-only health check (adb shell echo ok, tailscale ping, Orca test session); disconnect unresponsive TCP and try the next alternative; never delete documents, photos, or app data.'

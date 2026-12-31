@@ -24,6 +24,9 @@
 - [x] `scripts/workflow.ps1 -DryRun`에 Android USB 테더링·ADB 제어 연결·데이터 비삭제 최적화 단계와 예외 경로 추가(테스트 통과)
 - [x] `docs/device.example.json`에 모바일 테더링·제어 순서·`deleteUserData: false` 예시 추가
 - [x] `tests/workflow.tests.ps1`에 모바일 13~15단계 순서·개수, 파괴적 명령 금지(정적 검사), 모바일 문서·예시 설정의 비삭제 계약 검사 추가(통과)
+- [x] `docs/CONNECTION_ALTERNATIVES.md` 추가 — 모바일 Orca·ADB·네트워크와 노트북 Orca의 1안·2안·3안 대안, 사용자 설정 방식의 유지 항목, 장애 때 대책 순서
+- [x] `README.md`·`PLAN.md`·`docs/MOBILE_ANDROID.md`·`docs/NEW_DEVICE.md`·`docs/TROUBLESHOOTING.md`·`docs/device.example.json`에 대안표·유지 설정(`keepAlive`) 반영
+- [x] `scripts/workflow.ps1`에 연결 대안(1안·2안·3안)과 keep-alive 안내, 모든 대안 실패 예외 경로 추가(테스트 통과)
 - [x] `.gitignore`에 `device.local.json` 등 로컬 전용 설정 제외
 - [x] 새 테스트 2종(`tests/check-network.tests.ps1`, `tests/check-network-linux.tests.sh`) 통과, 기존 테스트 3종도 통과
 - [ ] Windows desktop ↔ Linux 노트북의 Remote Orca Server/SSH target 실제 연결 경로 확인
@@ -52,7 +55,8 @@ Windows PowerShell 5.1에서 `scripts/workflow.ps1 -DryRun`을 실행한 결과�
 - 예외 경로 4가지를 출력해요: USB 테더링 실패(충전 전용 케이블 등), ADB `unauthorized`/`offline`, USB·신뢰 Wi-Fi 없이 재부팅, 최적화 중 데이터 삭제 요구.
 - `workflow.ps1`에는 삭제·변경 명령(`Remove-Item`, `pm clear`, `adb shell rm`, `adb uninstall` 등)이 없어요.
 - `docs/MOBILE_ANDROID.md`와 `docs/device.example.json`은 테더링 `usb`, 제어 순서 `tailscale,lan,usb`, `deleteUserData: false`를 지켜요.
-- `tests/workflow.tests.ps1`(15단계·순서·정적 검사·비삭제 계약), `tests/inspect.tests.ps1`, `tests/check-network.tests.ps1`, `tests/inspect-linux.tests.sh`, `tests/check-network-linux.tests.sh` 모두 PASS.
+- 드라이런은 연결 대안(1안/2안/3안)과 `Keep-alive (user setting style)`(배터리 세이버 끔, Tailscale Always-on VPN lockdown 끔, Doze/Data Saver 예외, Boot Keeper, 비공개 DNS 유지)을 출력하고, 모든 대안 실패 예외 경로를 포함해요.
+- `tests/workflow.tests.ps1`(15단계·순서·정적 검사·비삭제 계약·대안·keepAlive), `tests/inspect.tests.ps1`, `tests/check-network.tests.ps1`, `tests/inspect-linux.tests.sh`, `tests/check-network-linux.tests.sh` 모두 PASS.
 
 ## 업그레이드 검증 기록 (2026-12-29)
 

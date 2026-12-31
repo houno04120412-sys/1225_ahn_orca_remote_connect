@@ -9,8 +9,10 @@
 2. `tailscale status`에서 대상 기기가 `active; direct`면 1군 정상, `active; relay "..."`(DERP)면
    Tailscale 경유지만 우회 중, `idle/offline`이면 기기 상태부터 확인합니다.
 3. `tailscale serve status`와 현재 Orca 런타임 포트가 맞는지 확인합니다.
-4. 1군이 안 되면 2군(Orca Relay/페어링)으로 접속합니다. 모바일은 데스크톱 호스트 페어링을 확인합니다.
-5. 둘 다 안 되면 원인을 기록하고 중단합니다. 공용 포트 개방으로 우회하지 않습니다.
+4. 1안이 안 되면 2안으로 넘어갑니다. 노트북·모바일 Orca는 Orca Relay, 모바일 ADB는 같은 Wi-Fi/LAN 직접(마지막 LAN IP·mDNS·TLS 포트·`/24` 5555 스캔)입니다.
+5. 2안도 안 되면 3안(모바일 ADB는 USB 케이블 `adb tcpip 5555`)으로 넘어갑니다.
+6. 3안까지 안 되면 원인과 제한을 기록하고 중단합니다. 공용 포트 개방으로 우회하지 않습니다.
+7. 전체 대안표와 유지 설정은 [CONNECTION_ALTERNATIVES.md](CONNECTION_ALTERNATIVES.md)에 있습니다.
 
 ## 증상별 표
 
@@ -34,6 +36,8 @@
 | 업무 중에도 휴대폰 알림이 옴 | 알림 필터가 항상 알림으로 바뀜 | 휴대폰 푸시 등록 필터 확인 | 사용자 확정 설정 `onlyWhenDesktopAway: true` 유지. 변경은 사용자 확인 후 |
 | 노트북 잠금화면·절전에서 연결 끊김, 화면 어두움 | 덮개 닫기·유휴 절전·디밍 정책 | 전원/덮개/디밍 설정 읽기 | AC 전원 시 덮개 닫기 무시 등은 승인 후. 원복: 이전 전원 설정 기록 복원 |
 | 모바일 Relay가 꺼짐(`Signed out`) | Linux Orca 실행기의 키링 백엔드가 실행마다 달라 저장 세션을 못 풂 | `orca auth status`, 실행기 스크립트의 `--password-store` | 실행기를 `--password-store=kwallet6` 등으로 고정, `orca auth login`으로 재로그인 후 `orca pair --mobile --relay` 재확인 |
+| 모바일 ADB 1안(Tailscale)이 느리거나 불안정함 | Wi-Fi·테더링 상태, Tailscale 경로 변경 | `tailscale status`, `adb shell echo ok` | 2안 같은 Wi-Fi/LAN 직접(마지막 LAN IP·mDNS·TLS) → 3안 USB 순서. 연결되면 `adb tcpip 5555`로 고정 포트 승격 |
+| 재부팅 후 모바일이 자동으로 연결되지 않음 | Boot Keeper·Always-on VPN·Doze/Data Saver 예외 누락, 배터리 세이버 켜짐 | `adb shell settings get global adb_wifi_enabled`, `low_power`, VPN 앱, Doze·Data Saver 예외 읽기 | 승인 후 사용자 설정 방식(배터리 세이버 끔, Tailscale Always-on VPN, 예외 화이트리스트, Boot Keeper) 확인. USB·신뢰 Wi-Fi 없이 모바일 데이터만으로 재부팅하면 자동 복구 불가(제한) |
 | WSL DNS가 Windows와 다름 | WSL은 자체 `resolv.conf`(프록시 `10.255.255.254`)를 쓰고 Windows Tailnet 경로 상속 | `wsl.exe -e cat /etc/resolv.conf`, `ip route`의 `100.x`, `check-network.ps1` | Windows Tailscale DNS/MagicDNS 확인. `/etc/resolv.conf` 직접 수정은 승인 후 |
 | Tailscale 피어가 `relay "..."`(DERP)로 표시 | NAT/방화벽으로 직접 연결 실패 | `tailscale status`, `tailscale ping <기기>` | direct가 되도록 네트워크 환경 확인. 불안정하면 2군 Relay 사용. 포트 개방 금지 |
 | Orca 포트가 환경마다 다름(6800/6801/6802/6768 등) | 호스트·버전·재시작 때 포트 이동 | `check-network.ps1 -ProbeHost <host> -OrcaPort <port>`, `tailscale serve status` | 포트를 고정 가정하지 말고 파라미터로 확인. serve 목표·페어링 주소를 현재 포트에 맞춤 |

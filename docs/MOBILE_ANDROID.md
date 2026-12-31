@@ -21,7 +21,7 @@
 
 ## 2. 모바일 제어 연결(ADB) 확인하기
 
-연결 순서는 **1순위 Tailscale `100.x.x.x:5555` → 2순위 같은 Wi-Fi/LAN 직접(`<phone-lan-ip>:5555`) → 3순위 USB 케이블**이에요.
+연결 순서는 **1안 Tailscale `<phone-tailnet-ip>:5555` → 2안 같은 Wi-Fi/LAN 직접(`<phone-lan-ip>:5555`) → 3안 USB 케이블**이에요. 2안은 마지막 LAN IP, mDNS(`_adb._tcp`, `_adb-tls-connect._tcp`), TLS 포트 탐색, 로컬 `/24`의 5555 스캔을 써요. 전체 대안표와 유지 설정은 [CONNECTION_ALTERNATIVES.md](CONNECTION_ALTERNATIVES.md)에 있어요.
 
 - USB로 먼저 붙일 때: 휴대폰에서 USB 디버깅을 켜고, PC에 뜨는 "USB 디버깅 허용"을 사용자가 누른 뒤 `adb devices` → `adb shell echo ok` → `adb tcpip 5555`로 고정 무선 포트를 켜요.
 - 같은 Wi-Fi에서는 mDNS(`_adb._tcp`, `_adb-tls-connect._tcp`)와 마지막 LAN 주소로 찾고, 연결되면 `adb tcpip 5555`로 고정 포트를 복원해요.
@@ -31,6 +31,14 @@
 - `adb devices`가 비어 있거나 서버가 응답하지 않으면 다른 ADB 프로그램이 5037 포트를 쓰고 있는지 확인해요. 멈춘 ADB 서버는 승인 뒤에만 다시 시작하고, 연결은 하나만 유지해요.
 - **재부팅 뒤 제한:** Android는 재부팅 때 무선 디버깅을 꺼요. USB 케이블이 있으면 `adb tcpip 5555`로 바로 복구하고, USB가 없으면 신뢰한 Wi-Fi에서 무선 디버깅을 한 번 켜야 해요.
 - Wi-Fi를 끄면 `adb_wifi_enabled`가 0이 되는 기기가 있어요. 이때는 USB 케이블로 한 번 연결해 5555를 다시 켜요. 모바일 데이터만으로 재부팅한 경우 자동 복구가 안 된다는 제한을 그대로 기록해요.
+
+## 2-1. 끊김 예방 설정(사용자 설정 방식)
+
+- 배터리 세이버 끔(`low_power=0`), Always-on VPN은 Tailscale 앱으로 두고 lockdown은 꺼 둬요.
+- Doze·백그라운드 실행·Data Saver 예외: Tailscale, Orca, 단축어 앱, Boot Keeper.
+- Boot Keeper가 부팅 완료 때와 15분마다 `adb_wifi_enabled=1`을 다시 켜고, ADB 감시기는 15초마다 연결·`adb shell echo ok`를 확인한 뒤 끊기면 다음 안(Tailscale → LAN → USB)으로 넘어가요. 60초마다 TLS 포트를 다시 찾아요.
+- 비공개 DNS는 그대로 유지하고, 충전 중 화면 유지는 끄고, 알림은 `onlyWhenDesktopAway: true`를 유지해요.
+- Wi-Fi를 끄면 `adb_wifi_enabled`가 0이 될 수 있고, USB·신뢰 Wi-Fi 없이 모바일 데이터만으로 재부팅하면 자동 복구가 안 돼요. 이때 USB 한 번 또는 신뢰 Wi-Fi에서 무선 디버깅을 켜요.
 
 ## 3. 모바일 최적화(데이터 삭제 없음)
 

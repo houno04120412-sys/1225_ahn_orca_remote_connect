@@ -92,10 +92,10 @@ Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android
 
 ### 7. Android 모바일 USB 테더링·제어 연결·최적화
 
-자세한 절차는 [docs/MOBILE_ANDROID.md](docs/MOBILE_ANDROID.md)에 있다.
+자세한 절차는 [docs/MOBILE_ANDROID.md](docs/MOBILE_ANDROID.md), 연결별 1안·2안·3안 대안과 유지 설정은 [docs/CONNECTION_ALTERNATIVES.md](docs/CONNECTION_ALTERNATIVES.md)에 있다.
 
 1. 사용자가 Android를 USB 데이터 케이블로 데스크톱에 연결하고 USB 테더링을 켠다. 데스크톱이 휴대폰 네트워크로 인터넷에 연결되는지 읽기 전용으로 확인한다.
-2. 모바일 Orca가 데스크톱 호스트와 연결된 상태에서, 모바일 제어 연결(ADB)을 1순위 Tailscale `<phone-tailnet-ip>:5555`, 2순위 같은 Wi-Fi/LAN 직접, 3순위 USB 케이블 순서로 확인한다. USB나 임의 TLS 포트로 붙으면 `adb tcpip 5555`로 고정 포트를 복원하고 `adb shell echo ok`로 응답을 확인한다.
+2. 모바일 Orca가 데스크톱 호스트와 연결된 상태에서, 모바일 제어 연결(ADB)을 1안 Tailscale `<phone-tailnet-ip>:5555`, 2안 같은 Wi-Fi/LAN 직접(마지막 LAN IP·mDNS·TLS 포트 탐색·`/24` 5555 스캔), 3안 USB 케이블 순서로 확인한다. 모바일 Orca는 1안 Tailscale 직접, 2안 Orca Relay를 예비로 두고, 모바일 네트워크는 Wi-Fi → USB 테더링 → 모바일 데이터의 Tailscale 순서로 대안을 둔다. USB나 임의 TLS 포트로 붙으면 `adb tcpip 5555`로 고정 포트를 복원하고 `adb shell echo ok`로 응답을 확인한다.
 3. 모바일 최적화는 읽기 전용 기준값(저장소, 사진·문서 개수와 목록 해시, 앱 캐시, 설정 값)을 먼저 기록하고 데이터와 무관한 항목만 항목별 승인 후 적용한다.
 4. **문서·사진·동영상·다운로드·앱 데이터는 오래된 것이어도 삭제하지 않는다.** 오래된 파일 격리 후 삭제, 앱 제거, `pm clear`는 이 워크플로에서 금지한다. 앱 캐시 정리(`pm trim-caches`)만 별도 승인 후 진행한다.
 5. 적용 뒤 사진·문서 목록 해시와 가시성·키보드·접근성·단축어·비공개 DNS·VPN·ADB·배터리/Doze 예외 기준값이 그대로인지 비교한다. 달라지면 자동으로 고치지 않고 `attention`으로 보고한다.
@@ -131,7 +131,7 @@ Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android
 - `scripts/workflow.ps1`: 데스크톱→노트북→모바일 단계와 드라이런 출력(네트워크·Tailscale 단계 포함)
 - `scripts/connect-orca.ps1`: 검증된 Orca 연결 안내/실행(지원 기능 확인 후)
 - `scripts/rollback.ps1`: 이 저장소가 만든 승인 설정만 원복
-- `docs/TAILSCALE_DNS.md`, `docs/NEW_DEVICE.md`, `docs/TROUBLESHOOTING.md`, `docs/MOBILE_ANDROID.md`, `docs/device.example.json`: DNS 절차·새 기기 적용·문제 해결 표·Android 모바일 제어 연결과 비삭제 최적화 절차·로컬 설정 예시
+- `docs/TAILSCALE_DNS.md`, `docs/NEW_DEVICE.md`, `docs/TROUBLESHOOTING.md`, `docs/MOBILE_ANDROID.md`, `docs/CONNECTION_ALTERNATIVES.md`, `docs/device.example.json`: DNS 절차·새 기기 적용·문제 해결 표·Android 모바일 제어 연결과 비삭제 최적화 절차·연결별 1안·2안·3안 대안과 유지 설정·로컬 설정 예시
 - `tests/`: 모의 환경 기반 검사 및 비파괴성 점검(`check-network` PS/Bash 테스트 포함)
 
 실제 자격증명·기기 주소·사용자 경로는 저장소에 포함하지 않는다. 파괴적 명령, 앱 제거/수정, 사용자 폴더 순회·정리는 스크립트에서 금지한다. 설치/설정 자동화는 승인 게이트를 우회할 수 없게 분리한다.
@@ -149,6 +149,7 @@ Orca 공식 다운로드 안내는 Windows와 Linux 데스크톱 앱 및 Android
 9. 1군 Tailscale·2군 Relay 구조와 Tailscale DNS 목표 상태·검증·원복 절차가 문서화되고, 읽기 전용 점검 스크립트가 같은 기대값을 확인한다.
 10. 다른 Windows 데스크톱·Linux 노트북·Android 모바일에 적용하는 순서와 로컬 전용 설정 예시가 문서화되어 있다.
 11. Android 모바일의 USB 테더링 연결 → ADB 제어 연결 → 사용자 데이터를 삭제하지 않는 최적화 절차가 문서·드라이런·문제 해결 표에 들어 있고, 문서·사진 등 데이터를 절대 삭제하지 않는다는 기준을 명시한다.
+12. 모바일 Orca·ADB·네트워크와 노트북 Orca의 1안·2안·3안 대안, 사용자 설정 방식의 연결 유지 항목(배터리 세이버 끔, Tailscale Always-on VPN, Doze·Data Saver 예외, Boot Keeper, 비공개 DNS 유지), 장애 때 넘어가는 순서가 문서·드라이런·문제 해결 표에 들어 있다.
 
 ## 구현 모듈과 품질 게이트
 

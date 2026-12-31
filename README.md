@@ -62,8 +62,22 @@ JSON으로 결과를 받아 다른 도구에서 직접 처리하려면:
 - 1순위는 Tailscale 직접 연결이에요. `tailscale status`에서 `active; direct`가 이상적이고 `relay`(DERP)도 Tailscale 경로로 동작해요.
 - Windows 쪽 WSL Orca 런타임은 `127.0.0.1`에만 열리므로, 노트북은 Windows `tailscale serve`(예: `6800/6801 → 127.0.0.1:<현재 포트>`)를 거쳐 들어와요. Orca 포트는 재시작 때 바뀔 수 있어서(6801→6802 등) 점검 스크립트는 포트를 파라미터로 받아요.
 - 모바일은 **Windows 데스크톱 Orca 호스트**에 페어링해요. WSL 호스트에 직접 붙이면 계정·사용량이 `계정 로드 중…`에서 멈출 수 있어요. Tailnet 직접(`--address <tailnet-host>`)을 먼저, Orca Relay(`--relay`)를 예비로 둬요.
-- 모바일 제어 연결(ADB)은 1순위 Tailscale `<phone-tailnet-ip>:5555`, 2순위 같은 Wi-Fi/LAN 직접, 3순위 USB 케이블 순서로 써요.
+- 모바일 제어 연결(ADB)은 1안 Tailscale `<phone-tailnet-ip>:5555`, 2안 같은 Wi-Fi/LAN 직접, 3안 USB 케이블 순서로 써요.
+- 모바일 네트워크는 Wi-Fi → USB 테더링 → 모바일 데이터의 Tailscale 순서로 대안을 둬요.
 - 호스트마다 휴대폰 페어링은 최신 1개만 남겨요.
+
+## 연결 대안(1안·2안·3안)
+
+각 연결의 기본안·예비안·비상안과 장애 때 넘어가는 순서는 [docs/CONNECTION_ALTERNATIVES.md](docs/CONNECTION_ALTERNATIVES.md)에 정리했어요.
+
+| 연결 | 1안 | 2안 | 3안 |
+|---|---|---|---|
+| 모바일 Orca | Tailscale 직접 | Orca Relay | — |
+| 모바일 ADB | Tailscale `:5555` | 같은 Wi-Fi/LAN 직접(mDNS·TLS 포트·`/24` 스캔) | USB `adb tcpip 5555` |
+| 모바일 네트워크 | Wi-Fi | USB 테더링 | 모바일 데이터의 Tailscale |
+| 노트북 Orca | Tailscale 직접(`tailscale serve`) | Orca Relay | — |
+
+사용자 설정 방식의 유지 항목(배터리 세이버 끔, Tailscale Always-on VPN, Doze·Data Saver 예외, Boot Keeper, 비공개 DNS 유지)도 같은 문서에 있어요.
 
 ## 자연스러운 연결 순서
 
@@ -85,6 +99,7 @@ JSON으로 결과를 받아 다른 도구에서 직접 처리하려면:
 - [docs/TAILSCALE_DNS.md](docs/TAILSCALE_DNS.md): 관리 콘솔 DNS 설정·검증·원복
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): 연결 끊김·재부팅·모바일 계정/알림·DNS 문제 해결 표
 - [docs/MOBILE_ANDROID.md](docs/MOBILE_ANDROID.md): Android USB 테더링 연결·ADB 제어 연결·데이터를 지우지 않는 모바일 최적화 절차
+- [docs/CONNECTION_ALTERNATIVES.md](docs/CONNECTION_ALTERNATIVES.md): 연결별 1안·2안·3안 대안, 사용자 설정 방식의 연결 유지 항목, 장애 때 대책 순서
 
 ## 현재 제공 기능과 다음 구현 단계
 

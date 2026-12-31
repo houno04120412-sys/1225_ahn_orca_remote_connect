@@ -35,7 +35,15 @@ $expected = @(
     'Android USB tethering does not provide desktop internet',
     'Android USB debugging is not authorized',
     'Android rebooted without USB or trusted Wi-Fi',
-    'app cache trim'
+    'app cache trim',
+    'All connection alternatives fail',
+    'Connection alternatives (try in order)',
+    '1st/primary',
+    '2nd/backup',
+    '3rd/emergency',
+    'Keep-alive (user setting style)',
+    'Boot Keeper',
+    'always-on VPN'
 )
 foreach ($item in $expected) {
     if (-not $text.Contains($item)) { throw "Dry-run is missing expected step: $item" }
@@ -70,5 +78,9 @@ $device = (Get-Content -LiteralPath $devicePath -Raw -Encoding UTF8) | ConvertFr
 if ($device.mobile.tethering -ne 'usb') { throw 'device.example.json mobile.tethering must be usb.' }
 if (($device.mobile.controlOrder -join ',') -ne 'tailscale,lan,usb') { throw 'device.example.json mobile.controlOrder must be tailscale,lan,usb.' }
 if ($device.mobile.optimization.deleteUserData -ne $false) { throw 'device.example.json mobile.optimization.deleteUserData must be false.' }
+if ($device.mobile.keepAlive.alwaysOnVpn -ne 'tailscale') { throw 'device.example.json mobile.keepAlive.alwaysOnVpn must be tailscale.' }
+if ($device.mobile.keepAlive.vpnLockdown -ne $false) { throw 'device.example.json mobile.keepAlive.vpnLockdown must be false.' }
+if ($device.mobile.keepAlive.batterySaver -ne 'off') { throw 'device.example.json mobile.keepAlive.batterySaver must be off.' }
+if ($device.mobile.keepAlive.privateDns -ne 'keep') { throw 'device.example.json mobile.keepAlive.privateDns must be keep.' }
 
-Write-Output 'PASS: dry-run includes the desktop-first three-device sequence, the ordered Android mobile stages, non-destructive guards, and states that it performs no changes.'
+Write-Output 'PASS: dry-run includes the desktop-first three-device sequence, the ordered Android mobile stages, non-destructive guards, connection alternatives, and states that it performs no changes.'

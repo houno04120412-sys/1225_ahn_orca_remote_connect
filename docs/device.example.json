@@ -20,6 +20,14 @@
     "adbPort": 5555,
     "optimization": {
       "deleteUserData": false
+    },
+    "keepAlive": {
+      "alwaysOnVpn": "tailscale",
+      "vpnLockdown": false,
+      "batterySaver": "off",
+      "dozeAndDataSaverAllow": ["tailscale", "orca", "snippet-app", "boot-keeper"],
+      "wirelessDebuggingKeeper": true,
+      "privateDns": "keep"
     }
   },
   "tailscale": {

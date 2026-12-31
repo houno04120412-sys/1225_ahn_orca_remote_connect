@@ -74,7 +74,7 @@ cp docs/device.example.json device.local.json
 
 ## 3. Android 모바일
 
-자세한 절차는 [MOBILE_ANDROID.md](MOBILE_ANDROID.md)를 봅니다.
+자세한 절차는 [MOBILE_ANDROID.md](MOBILE_ANDROID.md)를 보고, 연결별 1안·2안·3안 대안과 유지 설정은 [CONNECTION_ALTERNATIVES.md](CONNECTION_ALTERNATIVES.md)를 봅니다.
 
 1. 데스크톱에서 확인한 공식 Android 설치 링크와 짧은 설명만 사용합니다(추측 링크 금지).
 2. 모바일에도 Tailscale을 설치·로그인해 같은 tailnet에 둡니다(1군).
@@ -85,16 +85,21 @@ cp docs/device.example.json device.local.json
 4. **USB 테더링 연결:** Android를 USB 데이터 케이블로 데스크톱에 연결하고 사용자가 휴대폰에서
    USB 테더링을 켭니다. 데스크톱이 휴대폰 네트워크로 인터넷에 연결되는지 확인하고, Wi-Fi를 끈 상태에서도
    데스크톱 ↔ 모바일 테일넷 TCP와 Orca 작업 전달이 되는지 확인합니다.
-5. **모바일 제어 연결(ADB):** 1순위 Tailscale `<phone-tailnet-ip>:5555`, 2순위 같은 Wi-Fi/LAN 직접,
-   3순위 USB 케이블 순서로 붙습니다. USB나 무작위 TLS 포트로 붙으면 사용자가 USB 디버깅을 허용한 뒤
-   `adb tcpip 5555`로 고정 포트를 복원하고 `adb shell echo ok`로 응답을 확인합니다.
+5. **모바일 제어 연결(ADB):** 1안 Tailscale `<phone-tailnet-ip>:5555`, 2안 같은 Wi-Fi/LAN 직접
+   (마지막 LAN IP·mDNS·TLS 포트 탐색·`/24` 5555 스캔), 3안 USB 케이블 순서로 붙습니다.
+   USB나 무작위 TLS 포트로 붙으면 사용자가 USB 디버깅을 허용한 뒤 `adb tcpip 5555`로 고정 포트를 복원하고
+   `adb shell echo ok`로 응답을 확인합니다.
 6. **모바일 최적화(데이터 삭제 금지):** 읽기 전용 기준값을 기록하고 데이터와 무관한 리소스 설정·앱 캐시(`pm trim-caches`)만
    항목별 승인 후 적용합니다. **문서·사진·동영상·다운로드·앱 데이터는 오래된 것이어도 절대 삭제하지 않습니다.**
    적용 뒤 사진·문서 목록 해시와 가시성·키보드·접근성·단축어·비공개 DNS·VPN·ADB·배터리/Doze 예외 값이 그대로인지 비교합니다.
-7. 호스트마다 휴대폰 페어링은 최신 1개만 남깁니다. 오래된 항목은
+7. **끊김 예방 설정(사용자 설정 방식):** 배터리 세이버 끔, Tailscale Always-on VPN(lockdown 끔),
+   Doze·백그라운드·Data Saver 예외(Tailscale·Orca·단축어 앱·Boot Keeper), Boot Keeper가 부팅 후·15분마다
+   `adb_wifi_enabled=1`, 비공개 DNS 유지, 충전 중 화면 유지 끔. Wi-Fi를 끄면 `adb_wifi_enabled`가 0이 될 수 있고
+   USB·신뢰 Wi-Fi 없이 모바일 데이터만으로 재부팅하면 자동 복구가 안 된다는 제한을 기록합니다.
+8. 호스트마다 휴대폰 페어링은 최신 1개만 남깁니다. 오래된 항목은
    `orca pair devices`로 확인한 뒤, 데스크톱 앱 기기(`Runtime …` 등)가 아닌지 확인하고
    `orca pair revoke <id>`로 정리합니다. `… via <기기>` 위임 행은 함부로 지우지 않습니다.
-8. 알림 설정은 사용자 확정대로 `onlyWhenDesktopAway: true`(데스크톱·노트북을 3분 이상 안 쓰거나
+9. 알림 설정은 사용자 확정대로 `onlyWhenDesktopAway: true`(데스크톱·노트북을 3분 이상 안 쓰거나
    잠금일 때만)를 유지합니다. 바꾸려면 사용자 확인이 필요합니다.
 
 ## 4. 검증 체크리스트
